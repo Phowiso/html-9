@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileReader, Drag & Drop, Devices Demo</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; background: #f5f5f5; }
+    h1 { margin-bottom: 10px; }
+    .section { background: #fff; padding: 20px; margin-bottom: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .drop-zone { border: 2px dashed #777; padding: 40px; text-align: center; border-radius: 12px; color: #555; }
+    .drop-zone.dragover { border-color: #333; background: #eee; }
+    .preview { margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .preview img { max-width: 150px; border-radius: 8px; }
+    #video { width: 300px; border-radius: 8px; }
+    #snapshot { margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Демо: FileReader API, Drag & Drop, Geolocation, Camera</h1>
+
+  <!-- FileReader -->
+  <div class="section">
+    <h2>1. Загрузка файлов через FileReader API</h2>
+    <input type="file" id="fileInput" multiple />
+    <div id="filePreview" class="preview"></div>
+    <p id="fileStatus"></p>
+  </div>
+
+  <!-- Drag & Drop -->
+  <div class="section">
+    <h2>2. Перетаскивание файлов (Drag and Drop API)</h2>
+    <div id="dropZone" class="drop-zone">Перетащите файлы сюда</div>
+    <div id="dropPreview" class="preview"></div>
+    <p id="dropStatus"></p>
+  </div>
+
+  <!-- Devices -->
+  <div class="section">
+    <h2>3. Управление устройствами</h2>
+
+    <h3>Геолокация</h3>
+    <button id="getLocation">Получить местоположение</button>
+    <p id="locationOutput"></p>
+
+    <h3>Камера</h3>
+    <button id="startCamera">Включить камеру</button>
+    <button id="takePhoto">Сделать фото</button>
+    <br /><br />
+    <video id="video" autoplay></video>
+    <canvas id="snapshot"></canvas>
+  </div>
+
+<script>
+// Utility: preview files
+function previewFiles(files, container, statusEl) {
+  container.innerHTML = '';
+  if (!files || files.length === 0) {
+    statusEl.textContent = 'Нет файлов';
+    return;
+  }
+  [...files].forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      if (file.type.startsWith('image/')) {
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        container.appendChild(img);
+      } else {
+        const div = document.createElement('div');
+        div.textContent = `Файл: ${file.name}`;
+        container.appendChild(div);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+  statusEl.textContent = 'Файлы загружены успешно!';
+}
+
+// 1. FileReader handler
+const fileInput = document.getElementById('fileInput');
+fileInput.addEventListener('change', e => {
+  previewFiles(e.target.files, document.getElementById('filePreview'), document.getElementById('fileStatus'));
+});
+
+// 2. Drag and Drop
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropZone.classList.add('dragover');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const files = e.dataTransfer.files;
+  previewFiles(files, document.getElementById('dropPreview'), document.getElementById('dropStatus'));
+});
+
+// 3. Geolocation
+const getLocationBtn = document.getElementById('getLocation');
+const locationOutput = document.getElementById('locationOutput');
+getLocationBtn.addEventListener('click', () => {
+  if (!navigator.geolocation) {
+    locationOutput.textContent = 'Geolocation API не поддерживается.';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      locationOutput.textContent = `Широта: ${pos.coords.latitude}, Долгота: ${pos.coords.longitude}`;
+    },
+    err => {
+      locationOutput.textContent = 'Ошибка при получении местоположения.';
+    }
+  );
+});
+
+// Camera API
+let stream;
+const startBtn = document.getElementById('startCamera');
+const takePhotoBtn = document.getElementById('takePhoto');
+const video = document.getElementById('video');
+const canvas = document.getElementById('snapshot');
+const ctx = canvas.getContext('2d');
+
+startBtn.addEventListener('click', async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    video.srcObject = stream;
+  } catch (err) {
+    alert('Не удалось получить доступ к камере');
+  }
+});
+
+takePhotoBtn.addEventListener('click', () => {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0);
+});
+</script>
+
+</body>
+</html>
